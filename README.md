@@ -97,7 +97,7 @@ The lookup returns a dictionary with two sections:
 | `name`                  | ❌          | String  | `None`  | Filter by decrypted resource name (exact, case-sensitive). Mutually exclusive with the UUID. |
 | `username`              | ❌          | String  | `None`  | Filter by decrypted resource username (exact, case-sensitive).                               |
 | `uri`                   | ❌          | String  | `None`  | Filter by decrypted resource URI (exact, case-sensitive). Matches any URI in the list.       |
-| `skip_ssl_verification` | ❌          | Boolean | `false` | Should we ignore SSL validation errors when calling the Passbolt API?                        |
+| `skip_ssl_verification` | ❌          | Boolean | `false` | Disable TLS certificate verification when calling the Passbolt API. Use for tests only.      |
 | `timeout`               | ❌          | Integer | `30`    | How long to wait for the Passbolt API to reply.                                              |
 | `temporary_keyring`     | ❌          | Boolean | `false` | Run the lookup in a dedicated temporary GnuPG keyring, see [GnuPG keyring](#gnupg-keyring).  |
 
@@ -114,6 +114,21 @@ must be supplied. Mixing a positional UUID with filter kwargs is rejected.
 > ⚠️ Both of these variables are considered secrets and should be treated as such:
 > please avoid storing them unencrypted, please use [Ansible vault](https://docs.ansible.com/projects/ansible/latest/vault_guide/index.html)
 > or similar for storing those.
+
+### Private CA or self-signed certificate
+
+The plugin verifies the passbolt server certificate against the public CA list of the Python `certifi` package. If your server uses a certificate issued by a private CA, or a self-signed certificate, the lookup fails with
+`certificate verify failed`.
+
+To keep verification on, export the path of your CA certificate (PEM format) before running the playbook:
+
+```bash
+export REQUESTS_CA_BUNDLE=/path/to/ca.pem
+ansible-playbook playbook.yaml
+```
+
+- The variable must be set in the shell that runs `ansible-playbook`. The play `environment:` keyword does not apply to lookups.
+- It applies to every plugin of the run that uses the Python `requests` library, and it replaces the public CA list for them.
 
 ### GnuPG keyring
 
